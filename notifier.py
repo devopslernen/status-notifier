@@ -1,5 +1,5 @@
+import argparse
 import os
-import sys
 
 import requests
 from dotenv import load_dotenv
@@ -24,6 +24,14 @@ def post_incident(title):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or not sys.argv[1].strip():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("title")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    title = args.title.strip()
+    if not title:
         raise SystemExit("usage: notifier.py <incident title>")
-    post_incident(sys.argv[1].strip())
+    if args.dry_run:
+        print(f"dry run: {title} ({STATUS_URL})")
+    else:
+        post_incident(title)
