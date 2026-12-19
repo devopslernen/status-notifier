@@ -1,3 +1,7 @@
+import runpy
+import sys
+
+import dotenv
 import notifier
 
 
@@ -25,3 +29,19 @@ def test_missing_token_stops(monkeypatch):
         assert "API_TOKEN is not set" in str(e)
     else:
         raise AssertionError("expected SystemExit")
+
+
+def test_dry_run_prints_incident_without_token_or_request(monkeypatch, capsys):
+    monkeypatch.delenv("API_TOKEN", raising=False)
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda: None)
+    monkeypatch.setattr(sys, "argv", ["notifier.py", " Database slow ", "--dry-run"])
+
+    def unexpected_post(*args, **kwargs):
+        raise AssertionError("dry run must not call the API")
+
+    monkeypatch.setattr(notifier.requests, "post", unexpected_post)
+    runpy.run_module("notifier", run_name="__main__")
+
+    output = capsys.readouterr().out
+    assert "Database slow" in output
+    assert notifier.STATUS_URL in output
